@@ -13,9 +13,9 @@ export function baitIntent(rival, turn) {
   const hit = 3 + (turn % 3);
   return makeIntent({
     rival: rival.name,
-    next: { kind: 'halve', amount: bait, text: `NEXT bait: your blow halved, +${bait} ward` },
+    next: { kind: 'halve', amount: bait, text: `NEXT: blow halved, +${bait} ward` },
     then: { kind: 'hit', amount: hit, text: `THEN hits ${hit}` },
-    counter: `FLIP to dodge the bait or WARD ${bait} to eat it`,
+    counter: `FLIP dodges, WARD ${bait} eats it`,
   });
 }
 

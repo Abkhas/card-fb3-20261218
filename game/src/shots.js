@@ -33,6 +33,34 @@ export function applyShot(game, name) {
     game.screen = 'draft';
     return 0.8;
   }
+  if (name === 'smoke') {
+    // Drive the real game synchronously: start, deal, play, flip, ward, end, then 2 seconds of
+    // frames. Any exception is painted in red on the canvas, so the screenshot proves it.
+    const results = [];
+    try {
+      game.startRun();
+      game.advance(0.1);
+      game.hover = 0;
+      game.act('play');
+      results.push(`play:chain=${game.duel.chain.length}`);
+      game.act('flip');
+      results.push(`flips=${game.duel.stats.flips}`);
+      game.act('ward');
+      results.push(`ward=${game.duel.player.ward}`);
+      game.act('end');
+      results.push(`round=${game.duel.round}:phase=${game.duel.phase}`);
+      for (let i = 0; i < 120; i++) game.advance(1 / 60);
+      results.push('frames:ok');
+    } catch (e) {
+      results.push(`EXCEPTION ${(e && e.stack) || e}`);
+      game.duel = null;
+      game.screen = 'smoke-error';
+      game.smokeError = results[results.length - 1];
+    }
+    game.smokeResults = results;
+    document.title = `SMOKE ${results.join(' | ')}`;
+    return 2;
+  }
   if (name === 'outcome') {
     const { duel, campaign } = buildDuelForShot(7, 1);
     runBotToRound(duel, 3, { fraction: 0.6 });

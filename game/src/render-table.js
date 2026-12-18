@@ -14,6 +14,7 @@ import { bellPot } from './bell-clock.js';
 import { drawPortrait } from './render-portrait.js';
 import { toneColour } from './tones.js';
 import { livePip } from './card.js';
+import { cardFx } from './fx.js';
 
 export const LAYOUT = {
   hud: { h: 92, portrait: { x: 16, y: 10, w: 66, h: 66 }, bell: { cx: 512, cy: 44 }, intent: { x: 676, y: 8, w: 336, h: 76 } },
@@ -22,9 +23,9 @@ export const LAYOUT = {
   chips: { y: 206, x0: 210, h: 30, gap: 10 },
   chain: { y: 248, cardW: 112, cardH: 158, gap: 10, max: 7 },
   arithmetic: { y: 428 },
-  hand: { y: 452, cardW: 112, cardH: 162, overlap: 34 },
+  hand: { y: 438, cardW: 112, cardH: 162, overlap: 34 },
   baseline: { y: 632 },
-  action: { x: 702, y: 452, w: 308, h: 50 },
+  action: { x: 702, y: 438, w: 308, h: 52 },
 };
 
 /** The backdrop: deep navy, a faint starfield, and a vignette. Seeded, so it never changes. */
@@ -298,7 +299,14 @@ export function drawChain(ctx, duel) {
   const totalW = n * z.cardW + (n - 1) * z.gap;
   const x0 = Math.max(20, (960 - totalW) / 2);
   for (let i = 0; i < chain.length; i++) {
-    drawCard(ctx, chain[i], x0 + i * (z.cardW + z.gap), z.y, z.cardW, z.cardH, { showName: false, glow: 0.6 });
+    const f = duel.fx ? cardFx(duel.fx, chain[i]) : { scale: 1, flip: 0 };
+    const cx = x0 + i * (z.cardW + z.gap);
+    ctx.save();
+    ctx.translate(cx + z.cardW / 2, z.y + z.cardH / 2);
+    ctx.scale(f.scale, f.scale);
+    ctx.translate(-(cx + z.cardW / 2), -(z.y + z.cardH / 2));
+    drawCard(ctx, chain[i], cx, z.y, z.cardW, z.cardH, { showName: false, glow: 0.6, flip: f.flip });
+    ctx.restore();
   }
   // empty slots
   for (let i = chain.length; i < 3; i++) {
@@ -331,10 +339,11 @@ export function drawHand(ctx, duel, opts = {}) {
   for (let i = 0; i < n; i++) {
     const x = x0 + i * step;
     const lift = i === hover ? -14 : 0;
-    drawCard(ctx, hand[i], x, z.y + lift, z.cardW, z.cardH, { showName: false, glow: i === hover ? 1 : 0.25 });
-    if (i === hover) {
-      label(ctx, hand[i].name.origin, x + z.cardW / 2, z.y - 14, { size: 12, weight: 700, colour: PALETTE.gold, align: 'center' });
-    }
+    const f = duel.fx ? cardFx(duel.fx, hand[i]) : { dealY: 0, dealAlpha: 1, flip: 0 };
+    ctx.save();
+    ctx.globalAlpha *= f.dealAlpha;
+    drawCard(ctx, hand[i], x, z.y + lift + f.dealY, z.cardW, z.cardH, { showName: false, glow: i === hover ? 1 : 0.25, flip: f.flip });
+    ctx.restore();
   }
 }
 

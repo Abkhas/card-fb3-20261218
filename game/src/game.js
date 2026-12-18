@@ -11,6 +11,7 @@ import { RIVALS } from './rivals.js';
 import { TONES } from './config.js';
 import { ANIM } from './config.js';
 import { advanceTween, makeTween } from './animations.js';
+import { advanceFx, fxChain, fxDeal, fxFlip, fxWin, makeFx } from './fx.js';
 import { drawDraft, drawOutcome, drawTitle } from './render-screens.js';
 import { drawTable } from './render-table.js';
 
@@ -42,11 +43,14 @@ export function createGame(canvas) {
     time: 0,
     last: 0,
     tweens: {},
+    fx: makeFx(),
     chipRelics: RELICS.slice(0, 4),
     scale,
     advance(dt) {
       this.time += dt;
       for (const t of Object.values(this.tweens)) advanceTween(t, dt);
+      advanceFx(this.fx, dt);
+      if (this.duel) this.duel.fx = this.fx;
     },
     draw() {
       ctx.save();
@@ -77,6 +81,8 @@ export function createGame(canvas) {
     beginDuel() {
       const rival = currentRival(this.campaign);
       this.duel = makeDuel(this.campaign, rival, this.deck);
+      this.duel.fx = this.fx;
+      this.duel.player.hand.forEach((card, i) => fxDeal(this.fx, card, i));
       this.screen = 'duel';
       this.tweens.deal = makeTween(0.6);
     },
@@ -84,13 +90,20 @@ export function createGame(canvas) {
     act(name, arg) {
       const d = this.duel;
       if (!d) return;
-      if (name === 'play') playCard(d, this.hover);
-      else if (name === 'flip') flipHandCard(d, this.hover);
-      else if (name === 'ward') ward(d);
+      if (name === 'play') {
+        const before = d.chain.length;
+        playCard(d, this.hover);
+        if (d.chain.length > before) fxChain(this.fx, d.chain[d.chain.length - 1]);
+      } else if (name === 'flip') {
+        const card = d.player.hand[this.hover];
+        flipHandCard(d, this.hover);
+        if (card) fxFlip(this.fx, card);
+      } else if (name === 'ward') ward(d);
       else if (name === 'snap') snapBell(d);
       else if (name === 'overburn') overburnBell(d);
       else if (name === 'end') {
         endTurn(d);
+        d.player.hand.forEach((card, i) => fxDeal(this.fx, card, i));
         this.tweens.chain = makeTween(ANIM.chainSnap);
       }
       if (d.over) this.finishDuel();
