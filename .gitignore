@@ -1,0 +1,11 @@
+# build and grading leftovers, never committed
+kit.tar.gz
+best-card-game-*/
+out/
+tools/eye/
+fb3-card-transcripts.tar.gz
+transcripts.tar.gz
+node_modules/
+
+# chrome profiles from the shot tools
+.profile-*/
